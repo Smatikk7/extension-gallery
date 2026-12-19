@@ -1,0 +1,6 @@
+{
+  "displayName": "OpenRouter Extension",
+  "cardColor": "#202540",
+  "borderColor": "#000000",
+  "description": "same blocks as the groq extension but with openrouter"
+}

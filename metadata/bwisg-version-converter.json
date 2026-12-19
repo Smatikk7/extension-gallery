@@ -1,0 +1,6 @@
+{
+  "displayName": "BWISG Version Converter",
+  "cardColor": "#22B14C",
+  "borderColor": "#000000",
+  "description": "blocks for converting from major.minor.patch to v[major].[minor], or the opposite"
+}

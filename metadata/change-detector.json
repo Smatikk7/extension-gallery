@@ -1,0 +1,6 @@
+{
+  "displayName": "Change Detector",
+  "cardColor": "#ff6680",
+  "borderColor": "#cc334d",
+  "description": "blocks for detecting change, includes its own \"wait until variable changes\" block"
+}
