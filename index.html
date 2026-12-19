@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smatik's Extension Gallery</title>
+<style>
+  body { margin:0; font-family: system-ui, sans-serif; background:#0f1117; color:#e8e9ee; }
+  header { padding:40px 20px 16px; text-align:center; }
+  h1 { margin:0 0 6px; font-size:2rem; }
+  header p { margin:0; color:#9296a6; }
+  .wrap { max-width:1100px; margin:0 auto; padding:0 20px 60px; }
+  #search { display:block; width:100%; max-width:420px; margin:16px auto 24px; padding:10px 14px; border-radius:10px; border:1px solid #262a36; background:#181b24; color:#e8e9ee; font-size:1rem; }
+  #grid { display:flex; flex-wrap:wrap; gap:16px; justify-content:center; }
+  .card { width:220px; box-sizing:border-box; padding:8px; border:4px solid #000; display:flex; flex-direction:column; gap:6px; }
+  .thumb { width:200px; height:112px; display:block; margin:0 auto; background:#00ffff; object-fit:cover; }
+  .name { font-size:1rem; font-weight:600; margin:2px 0 0; }
+  .desc { font-size:.8rem; opacity:.7; margin:0; flex:1; }
+  .btns { display:flex; gap:6px; margin-top:4px; }
+  .btn { flex:1; font:inherit; font-size:.78rem; padding:8px 4px; border:none; cursor:pointer; color:#2a3a1a; text-align:center; text-decoration:none; }
+  .dl { background:#66ff4d; }
+  .cp { background:#ffe44d; }
+  .btn:hover { filter:brightness(.92); }
+  #msg { text-align:center; color:#9296a6; padding:30px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Smatik's Extension Gallery</h1>
+  <p>custom TurboWarp extensions. unsandboxed ones need "run without sandbox" ticked.</p>
+</header>
+<div class="wrap">
+  <input id="search" type="search" placeholder="search extensions...">
+  <div id="msg">loading...</div>
+  <div id="grid"></div>
+</div>
+
+<script>
+// leave these blank on github pages, it auto-detects the repo.
+// only fill them in if the auto-detect gets it wrong (custom domain etc).
+const CONFIG = { owner: "", repo: "", branch: "" };
+
+const DEFAULTS = { displayName: null, cardColor: "#00bbbb", borderColor: "#000000", description: "" };
+const grid = document.getElementById("grid");
+const msg = document.getElementById("msg");
+const search = document.getElementById("search");
+let cards = [];
+
+function detectRepo() {
+  if (CONFIG.owner && CONFIG.repo) return CONFIG;
+  const host = location.hostname;
+  if (!host.endsWith(".github.io")) return null;
+  const owner = host.split(".")[0];
+  const seg = location.pathname.split("/")[1];
+  return { owner, repo: seg || host, branch: CONFIG.branch };
+}
+
+function fileUrl(folder, file) {
+  return new URL(folder + "/" + encodeURIComponent(file), location.href).href;
+}
+
+function safeHex(v, fallback) {
+  return /^#[0-9a-f]{6}$/i.test(v || "") ? v : fallback;
+}
+
+function textColor(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const lum = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+  return lum > 140 ? "#000000" : "#ffffff";
+}
+
+async function getMeta(base) {
+  try {
+    const r = await fetch(fileUrl("metadata", base + ".json"));
+    if (!r.ok) return {};
+    return await r.json();
+  } catch (e) { return {}; }
+}
+
+function buildCard(base, jsFile, meta) {
+  const m = Object.assign({}, DEFAULTS, meta);
+  const name = m.displayName || base;
+  const bg = safeHex(m.cardColor, DEFAULTS.cardColor);
+  const border = safeHex(m.borderColor, DEFAULTS.borderColor);
+  const url = fileUrl("extensions", jsFile);
+
+  const card = document.createElement("div");
+  card.className = "card";
+  card.style.background = bg;
+  card.style.borderColor = border;
+  card.style.color = textColor(bg);
+  card.dataset.search = (name + " " + m.description).toLowerCase();
+
+  const img = document.createElement("img");
+  img.className = "thumb";
+  img.width = 200; img.height = 112;
+  img.alt = name;
+  img.src = fileUrl("thumbnails", base + ".png");
+  img.onerror = () => { img.onerror = null; img.removeAttribute("src"); };
+
+  const title = document.createElement("div");
+  title.className = "name";
+  title.textContent = name;
+
+  const desc = document.createElement("p");
+  desc.className = "desc";
+  desc.textContent = m.description;
+
+  const btns = document.createElement("div");
+  btns.className = "btns";
+
+  const dl = document.createElement("a");
+  dl.className = "btn dl";
+  dl.textContent = "download .js";
+  dl.href = url;
+  dl.download = jsFile;
+
+  const cp = document.createElement("button");
+  cp.className = "btn cp";
+  cp.textContent = "copy url";
+  cp.onclick = async () => {
+    try { await navigator.clipboard.writeText(url); cp.textContent = "copied!"; }
+    catch (e) { cp.textContent = "failed"; }
+    setTimeout(() => (cp.textContent = "copy url"), 1500);
+  };
+
+  btns.append(dl, cp);
+  card.append(img, title, desc, btns);
+  return card;
+}
+
+async function load() {
+  const repo = detectRepo();
+  if (!repo) {
+    msg.textContent = "cant detect the repo. host this on github pages or fill in CONFIG at the top of the file.";
+    return;
+  }
+  try {
+    let api = `https://api.github.com/repos/${repo.owner}/${repo.repo}/contents/extensions`;
+    if (repo.branch) api += "?ref=" + encodeURIComponent(repo.branch);
+    const res = await fetch(api);
+    if (!res.ok) throw new Error(res.status);
+    const files = (await res.json()).filter(f => f.type === "file" && f.name.endsWith(".js"));
+    files.sort((a, b) => a.name.localeCompare(b.name));
+    if (!files.length) { msg.textContent = "no .js files in the extensions folder yet."; return; }
+
+    const metas = await Promise.all(files.map(f => getMeta(f.name.slice(0, -3))));
+    files.forEach((f, i) => {
+      const card = buildCard(f.name.slice(0, -3), f.name, metas[i]);
+      cards.push(card);
+      grid.appendChild(card);
+    });
+    msg.style.display = "none";
+  } catch (e) {
+    msg.textContent = "couldnt load the extension list (github api might be rate limited, try again in a bit).";
+  }
+}
+
+search.addEventListener("input", () => {
+  const q = search.value.toLowerCase();
+  cards.forEach(c => (c.style.display = c.dataset.search.includes(q) ? "" : "none"));
+});
+
+load();
+</script>
+</body>
+</html>
