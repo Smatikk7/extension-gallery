@@ -2,5 +2,5 @@
   "displayName": "NW.JS File System",
   "cardColor": "#e67e22",
   "borderColor": "#9a5111",
-  "description": "blocks to save, read, create folders and files (+ more), used in BWISG"
+  "description": "blocks to manage files and folders (+ more), used in BWISG Desktop"
 }
