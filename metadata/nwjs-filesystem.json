@@ -1,6 +1,6 @@
 {
-  "displayName": "NW.JS File System",
+  "displayName": "NW.js File System",
   "cardColor": "#e67e22",
   "borderColor": "#9a5111",
-  "description": "blocks to manage files and folders (+ more), used in BWISG Desktop"
+  "description": "blocks to manage files, folders, and more. used in BWISG Desktop"
 }
